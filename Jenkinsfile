@@ -1,6 +1,6 @@
 pipeline {
   environment {
-    devRegistry = 'ghcr.io/datakaveri/tgdex-monorepo'
+    devRegistry = 'ghcr.io/datakaveri/dx-community-layer'
     registryUri = 'https://ghcr.io'
     registryCredential = 'datakaveri-ghcr'
     GIT_HASH = GIT_COMMIT.take(7)
@@ -81,7 +81,7 @@ pipeline {
                   if (env.MIGRATION_CHANGED == 'true') {
                     tagSuffix += '-M'
                   }
-                  env.IMAGE_TAG = "1.0.0-${env.GIT_HASH}${tagSuffix}"
+                  env.IMAGE_TAG = "${env.BRANCH_NAME}-${env.GIT_HASH}${tagSuffix}"
                   docker.withRegistry( registryUri, registryCredential ) {
                     devImage.push(env.IMAGE_TAG)
                   }
