@@ -1,7 +1,8 @@
 pipeline {
   environment {
-    devRegistry = 'ghcr.io/datakaveri/dx-community-layer'
-    registryUri = 'https://ghcr.io'
+    imageRegistry = 'ghcr.io'
+    imageRepository = 'datakaveri/dx-community-layer'
+    registryUri = "https://${imageRegistry}"
     registryCredential = 'datakaveri-ghcr'
     GIT_HASH = GIT_COMMIT.take(7)
   }
@@ -35,7 +36,7 @@ pipeline {
           steps{
             script {
               echo 'Pulled - ' + env.GIT_BRANCH
-              devImage = docker.build( devRegistry, "-f Dockerfile .")
+              devImage = docker.build( "${imageRegistry}/${imageRepository}", "-f Dockerfile .")
             }
           }
         }
@@ -92,7 +93,7 @@ pipeline {
             stage('EKS Helm deployment') {
               steps {
                 script {
-                  sh "ssh ubuntu@dev-eks 'cd v2-deployments/iudx/iudx-installer/K8s-deployment/Charts/community-layer && helm upgrade community-server . -n community-server --atomic --timeout 5m --reuse-values --set image.tag=${env.IMAGE_TAG}'"
+                  sh "ssh ubuntu@dev-eks 'cd v2-deployments/iudx/iudx-installer/K8s-deployment/Charts/community-layer && helm upgrade community-server . -n community-server --atomic --timeout 5m --reuse-values -f resource-values.yaml --set image.registry=${imageRegistry} --set image.repository=${imageRepository} --set image.tag=${env.IMAGE_TAG}'"
                   sh 'sleep 15'
                   sh '''#!/bin/bash
                   response_code=$(curl -s -o /dev/null -w \'%{http_code}\\n\' --connect-timeout 5 --retry 5 --retry-connrefused -XGET https://v2.dev.community-layer.iudx.io/docs)
